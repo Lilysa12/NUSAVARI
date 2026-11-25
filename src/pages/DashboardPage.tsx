@@ -189,34 +189,42 @@ export function DashboardPage({
                 }`}
                 style={clusterStyle(profile.cluster)}
               >
-                <div className="cluster-row">
-                  <ClusterBadge cluster={profile.cluster} />
-                  <ClusterMembersDialog profile={profile} rows={rows}>
-                    <button
-                      type="button"
-                      className="cluster-members-trigger"
-                      aria-label={`Lihat ${fmt(profile.count)} wilayah anggota Klaster ${profile.cluster}`}
-                      onClick={() => setProfileId(profile.cluster)}
-                    >
-                      <span className="cluster-count">
-                        {fmt(profile.count)} wilayah
-                      </span>
-                      <Icon name="arrow" />
-                    </button>
-                  </ClusterMembersDialog>
-                </div>
-                <span className="cluster-medoid">
-                  <Icon name="pin" />
-                  {profile.medoidName}
-                </span>
-                <span
-                  className="cluster-description"
-                  style={{ fontSize: "10px" }}
+                <button
+                  type="button"
+                  className="cluster-select-trigger"
+                  aria-label={`Pilih Klaster ${profile.cluster}`}
+                  aria-pressed={profile.cluster === p.cluster}
+                  onClick={() => setProfileId(profile.cluster)}
                 >
-                  {profile.description
-                    .split(";")[0]
-                    .replace("Relatif tinggi:", "Relatif tinggi:")}
-                </span>
+                  <span className="cluster-row">
+                    <ClusterBadge cluster={profile.cluster} />
+                  </span>
+                  <span className="cluster-medoid">
+                    <Icon name="pin" />
+                    {profile.medoidName}
+                  </span>
+                  <span
+                    className="cluster-description"
+                    style={{ fontSize: "10px" }}
+                  >
+                    {profile.description
+                      .split(";")[0]
+                      .replace("Relatif tinggi:", "Relatif tinggi:")}
+                  </span>
+                </button>
+                <ClusterMembersDialog profile={profile} rows={rows}>
+                  <button
+                    type="button"
+                    className="cluster-members-trigger"
+                    aria-label={`Lihat ${fmt(profile.count)} wilayah anggota Klaster ${profile.cluster}`}
+                    onClick={(event) => event.stopPropagation()}
+                  >
+                    <span className="cluster-count">
+                      {fmt(profile.count)} wilayah
+                    </span>
+                    <Icon name="arrow" />
+                  </button>
+                </ClusterMembersDialog>
               </article>
             ))}
           </div>
