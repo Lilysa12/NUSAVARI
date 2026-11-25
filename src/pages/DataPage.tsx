@@ -4,14 +4,15 @@ import { Card } from "../components/ui/card";
 import { Button } from "../components/ui/button";
 import { Icon } from "../components/Icon";
 import { ClusterBadge } from "../components/ClusterBadge";
-import { filterRows, formatNumber as fmt, toCsv } from "../lib/research";
+import { filterRows, formatNumber as fmt } from "../lib/research";
 const PAGE_SIZE = 12;
 export function DataPage({ model, year, openRegion }: PageProps) {
   const [query, setQuery] = useState(""),
     [province, setProvince] = useState(""),
     [cluster, setCluster] = useState(""),
     [page, setPage] = useState(1),
-    [notice, setNotice] = useState("");
+    [notice, setNotice] = useState(""),
+    [downloading, setDownloading] = useState(false);
   const all = model.rows(year),
     profiles = model.profiles(year),
     hasMissing = all.some((r) => r.cluster === null);
@@ -43,18 +44,33 @@ export function DataPage({ model, year, openRegion }: PageProps) {
     setCluster("");
     setPage(1);
   };
-  const download = () => {
-    if (!rows.length) return;
-    const blob = new Blob([toCsv(rows, model.data.meta.features)], {
-        type: "text/csv;charset=utf-8",
-      }),
-      url = URL.createObjectURL(blob),
-      link = document.createElement("a");
-    link.href = url;
-    link.download = `NUSAVARI_data_wilayah_${year}.csv`;
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-    setNotice(`${fmt(rows.length)} baris data diunduh sesuai filter.`);
+  const download = async () => {
+    if (!rows.length || downloading) return;
+    setDownloading(true);
+    setNotice("");
+    try {
+      const { toXlsx } = await import("../lib/excel");
+      const bytes = await toXlsx(rows, model.data.meta.features);
+      const blob = new Blob([bytes], {
+        type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      try {
+        link.href = url;
+        link.download = `NUSAVARI_data_wilayah_${year}.xlsx`;
+        document.body.appendChild(link);
+        link.click();
+      } finally {
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+      setNotice(`${fmt(rows.length)} baris data diunduh dalam Excel sesuai filter.`);
+    } catch {
+      setNotice("File Excel gagal dibuat. Silakan coba lagi.");
+    } finally {
+      setDownloading(false);
+    }
   };
   return (
     <section aria-label="Data Wilayah">
@@ -67,9 +83,14 @@ export function DataPage({ model, year, openRegion }: PageProps) {
               Cari kabupaten/kota dan lihat pola konsumsi pangannya.
             </p>
           </div>
-          <Button variant="primary" disabled={!rows.length} onClick={download}>
+          <Button
+            variant="primary"
+            disabled={!rows.length || downloading}
+            aria-busy={downloading}
+            onClick={download}
+          >
             <Icon name="download" />
-            Unduh CSV
+            {downloading ? "Menyiapkan…" : "Unduh XLSX"}
           </Button>
         </div>
         <div className="table-filters">

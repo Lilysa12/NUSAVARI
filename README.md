@@ -26,7 +26,7 @@ Proyek langsung menggunakan data final dalam `public/data/research.json`. Koneks
 | Halaman            | Fitur                                                                                                                                                     |
 | ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Dashboard          | Pilihan tahun, ringkasan wilayah/klaster, peta kabupaten/kota, filter provinsi dan klaster, zoom/pan, tooltip, profil konsumsi, medoid, dan rata-rata PPH |
-| Data Wilayah       | Pencarian, filter, pagination, detail delapan kelompok pangan, riwayat keanggotaan, dan unduhan CSV sesuai filter                                         |
+| Data Wilayah       | Pencarian, filter, pagination, detail delapan kelompok pangan, riwayat keanggotaan, dan unduhan Excel (.xlsx) sesuai filter dengan tabel terformat          |
 | Tentang Penelitian | Tujuan, sumber data, metode, ringkasan metrik, dan keterbatasan interpretasi                                                                              |
 
 Detail wilayah memakai panel samping pada desktop dan panel bawah pada ponsel. Pengunjung dapat membaca data tanpa login. Komponen tombol mengikuti pola shadcn/ui; komponen dapat dikembangkan melalui alias `@/components/ui` dan konfigurasi `components.json`.
@@ -95,7 +95,8 @@ Konektor mengambil data dengan pagination agar 2.568 observasi tidak terpotong o
 | `src/components/RegionDetail.tsx` | Panel detail yang memakai Radix Dialog                         |
 | `src/components/ui/`              | Komponen UI yang dapat digunakan ulang                         |
 | `src/lib/repository.ts`           | Pemilihan sumber data lokal/Supabase                           |
-| `src/lib/research.ts`             | Validasi data, filter, format angka, dan ekspor CSV            |
+| `src/lib/research.ts`             | Validasi data, filter, dan format angka                        |
+| `src/lib/excel.ts`                | Ekspor XLSX dengan tabel, filter, header tetap, dan format angka |
 | `src/lib/pagination.ts`           | Pembacaan seluruh halaman Data API                             |
 | `src/types/research.ts`           | Definisi tipe data TypeScript                                  |
 | `src/styles.css`                  | Warna, tampilan, dan aturan responsif; Tailwind CSS juga aktif |
@@ -113,7 +114,7 @@ npm run build
 npm run preview
 ```
 
-- `npm test`: validasi label tahunan, pengecualian, pencarian, CSV, dan pagination.
+- `npm test`: validasi label tahunan, pengecualian, pencarian, ekspor XLSX, dan pagination.
 - `npm run test:db`: menjalankan schema, seed, dan verifikasi dalam PostgreSQL lokal berbasis PGlite; juga memeriksa impor ulang dan larangan tulis untuk pengunjung publik. Pengujian ini tidak menghubungi project Supabase Anda.
 - `npm run build`: memeriksa TypeScript dan menghasilkan folder `dist` untuk hosting.
 - `npm run preview`: mencoba hasil build secara lokal.

@@ -180,42 +180,46 @@ export function DashboardPage({
             <Icon name="layers" />
           </div>
           <p className="panel-intro">Wilayah berbeda, pola konsumsi serupa.</p>
-       <div className="cluster-list">
-  {profiles.map((profile) => (
-    <ClusterMembersDialog
-      key={`${year}-${profile.cluster}`}
-      profile={profile}
-      rows={rows}
-    >
-      <button
-        type="button"
-        className={`cluster-item cluster-card-trigger ${
-          profile.cluster === p.cluster ? "active" : ""
-        }`}
-        style={clusterStyle(profile.cluster)}
-        aria-label={`Lihat anggota Klaster ${profile.cluster}`}
-        onClick={() => setProfileId(profile.cluster)}
-      >
-        <span className="cluster-row">
-          <ClusterBadge cluster={profile.cluster} />
-          <span className="cluster-count">{fmt(profile.count)} wilayah</span>
-          <Icon name="arrow" />
-        </span>
-
-        <span className="cluster-medoid">
-          <Icon name="pin" />
-          {profile.medoidName}
-        </span>
-
-        <span className="cluster-description" style={{ fontSize: "10px" }}>
-          {profile.description
-            .split(";")[0]
-            .replace("Relatif tinggi:", "Relatif tinggi:")}
-        </span>
-      </button>
-    </ClusterMembersDialog>
-  ))}
-</div>
+          <div className="cluster-list">
+            {profiles.map((profile) => (
+              <article
+                key={`${year}-${profile.cluster}`}
+                className={`cluster-item ${
+                  profile.cluster === p.cluster ? "active" : ""
+                }`}
+                style={clusterStyle(profile.cluster)}
+              >
+                <div className="cluster-row">
+                  <ClusterBadge cluster={profile.cluster} />
+                  <ClusterMembersDialog profile={profile} rows={rows}>
+                    <button
+                      type="button"
+                      className="cluster-members-trigger"
+                      aria-label={`Lihat ${fmt(profile.count)} wilayah anggota Klaster ${profile.cluster}`}
+                      onClick={() => setProfileId(profile.cluster)}
+                    >
+                      <span className="cluster-count">
+                        {fmt(profile.count)} wilayah
+                      </span>
+                      <Icon name="arrow" />
+                    </button>
+                  </ClusterMembersDialog>
+                </div>
+                <span className="cluster-medoid">
+                  <Icon name="pin" />
+                  {profile.medoidName}
+                </span>
+                <span
+                  className="cluster-description"
+                  style={{ fontSize: "10px" }}
+                >
+                  {profile.description
+                    .split(";")[0]
+                    .replace("Relatif tinggi:", "Relatif tinggi:")}
+                </span>
+              </article>
+            ))}
+          </div>
           <div className="small-info">
             <Icon name="info" />
             <p>

@@ -590,7 +590,6 @@ option {
   text-align: left;
   width: 100%;
 }
-.cluster-item:hover,
 .cluster-item.active {
   border-color: var(--cluster-color);
   background: color-mix(in srgb, var(--cluster-color) 9%, #111e2f);
@@ -604,6 +603,26 @@ option {
   margin-left: auto;
   font-size: 9px;
   color: #90abc1;
+}
+.cluster-members-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: -4px -6px -4px auto;
+  padding: 4px 6px;
+  min-height: 28px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #90abc1;
+}
+.cluster-members-trigger:hover,
+.cluster-members-trigger:focus-visible {
+  background: color-mix(in srgb, var(--cluster-color) 15%, transparent);
+}
+.cluster-members-trigger:focus-visible {
+  outline: 3px solid #54d6bb;
+  outline-offset: 3px;
 }
 .cluster-item .icon {
   width: 13px;
