@@ -19,6 +19,10 @@ try {
   await db.exec(
     await readFile(new URL("../supabase/02_seed.sql", import.meta.url), "utf8"),
   );
+  await assert.rejects(
+    db.exec("update public.nusavari_metrics set ari_mean=-0.9 where year=2021"),
+    /nusavari_metrics_ari_mean_check/,
+  );
   await db.exec("set role anon;");
   const result = await db.query(
     "select count(*)::integer n from public.nusavari_observations",

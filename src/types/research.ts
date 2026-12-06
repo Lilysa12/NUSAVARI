@@ -33,11 +33,13 @@ export interface AnnualMetric {
   K_Final: number;
   Silhouette: number;
   ARI_Mean_50: number;
-  DBI?: number;
-  CHI?: number;
-  Best_Seed?: number;
-  Best_Cost?: number;
-  N_Seeds?: number;
+  ARI_Median_50?: number;
+  ARI_Min_50?: number;
+  DBI: number;
+  CHI: number;
+  Best_Seed: number;
+  Best_Cost: number;
+  N_Seeds: number;
 }
 export interface ResearchDataset {
   meta: {

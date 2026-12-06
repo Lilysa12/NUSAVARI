@@ -53,11 +53,15 @@ create table if not exists public.nusavari_metrics (
   year integer not null check (year between 2021 and 2025),
   n_obs integer not null check (n_obs>0), k integer not null check (k between 2 and 8),
   silhouette double precision not null check (silhouette between -1 and 1),
-  ari_mean double precision not null check (ari_mean between -1 and 1),
+  ari_mean double precision not null,
   dbi double precision not null check (dbi>=0), chi double precision not null check (chi>=0),
   best_seed integer not null, best_cost double precision not null check (best_cost>=0),
   n_seeds integer not null check (n_seeds>0), primary key (run_id,year)
 );
+-- Apply the ARI bound to existing installations as well as new tables.
+alter table public.nusavari_metrics
+  drop constraint if exists nusavari_metrics_ari_mean_check,
+  add constraint nusavari_metrics_ari_mean_check check (ari_mean between -0.5 and 1);
 create index if not exists nusavari_region_province_idx on public.nusavari_regions(province);
 create index if not exists nusavari_observation_cluster_idx on public.nusavari_observations(run_id,year,cluster);
 grant usage on schema public to anon,authenticated;

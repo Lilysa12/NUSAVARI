@@ -1,5 +1,6 @@
 import ExcelJS from "exceljs";
 import type { RegionRow } from "../types/research";
+import { exportHeaders, exportValues } from "./exportRows";
 
 export async function toXlsx(rows: RegionRow[], features: string[]) {
   const workbook = new ExcelJS.Workbook();
@@ -8,18 +9,7 @@ export async function toXlsx(rows: RegionRow[], features: string[]) {
     properties: { defaultRowHeight: 22, tabColor: { argb: "FF0F766E" } },
     views: [{ state: "frozen", xSplit: 3, ySplit: 1, showGridLines: false }],
   });
-  const headers = [
-    "Tahun",
-    "Kode Wilayah",
-    "Kabupaten / Kota",
-    "Provinsi",
-    "Klaster Aligned",
-    "Klaster Asli",
-    "Skor PPH",
-    "Status Analisis",
-    "Medoid",
-    ...features.map((feature) => `${feature} (kg/kapita/tahun)`),
-  ];
+  const headers = exportHeaders(features);
   sheet.addTable({
     name: "DataWilayah",
     ref: "A1",
@@ -27,18 +17,7 @@ export async function toXlsx(rows: RegionRow[], features: string[]) {
     totalsRow: false,
     style: { theme: "TableStyleMedium2", showRowStripes: true },
     columns: headers.map((name) => ({ name, filterButton: true })),
-    rows: rows.map((row) => [
-      row.year,
-      row.code,
-      row.displayName,
-      row.province,
-      row.cluster,
-      row.rawCluster,
-      row.pph,
-      row.status,
-      row.isMedoid ? "Ya" : "Tidak",
-      ...row.values,
-    ]),
+    rows: rows.map(exportValues),
   });
 
   const widths = [10, 16, 32, 26, 16, 14, 14, 22, 12];

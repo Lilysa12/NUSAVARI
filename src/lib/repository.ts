@@ -1,5 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import { assetUrl, FEATURE_KEYS, RUN_ID, validateResearch } from "./research";
+import { validateGeometry } from "./geometry";
 import { collectPages } from "./pagination";
 import type { ResearchDataset, Year, ClusterId } from "../types/research";
 type FeatureRow = Record<(typeof FEATURE_KEYS)[number], number>;
@@ -117,7 +118,7 @@ async function loadSupabase(signal: AbortSignal): Promise<ResearchDataset> {
       pph: r.pph,
       isMedoid: r.is_medoid,
       silhouette: r.silhouette,
-      values: FEATURE_KEYS.map((k) => Number(r[k])),
+      values: FEATURE_KEYS.map((k) => r[k]),
     })),
     profiles: profiles.map((r) => ({
       year: r.year,
@@ -127,19 +128,19 @@ async function loadSupabase(signal: AbortSignal): Promise<ResearchDataset> {
       medoidCode: r.medoid_code,
       medoidName: regionMap.get(r.medoid_code)?.name ?? "",
       medoidProvince: regionMap.get(r.medoid_code)?.province ?? "",
-      pphMean: Number(r.pph_mean),
-      values: FEATURE_KEYS.map((k) => Number(r[k])),
+      pphMean: r.pph_mean,
+      values: FEATURE_KEYS.map((k) => r[k]),
     })),
     metrics: metrics.map((r) => ({
       Tahun: r.year,
       N: r.n_obs,
       K_Final: r.k,
-      Silhouette: Number(r.silhouette),
-      ARI_Mean_50: Number(r.ari_mean),
-      DBI: Number(r.dbi),
-      CHI: Number(r.chi),
+      Silhouette: r.silhouette,
+      ARI_Mean_50: r.ari_mean,
+      DBI: r.dbi,
+      CHI: r.chi,
       Best_Seed: r.best_seed,
-      Best_Cost: Number(r.best_cost),
+      Best_Cost: r.best_cost,
       N_Seeds: r.n_seeds,
     })),
   });
@@ -164,5 +165,6 @@ export async function loadResearch(
     },
   );
   const [data, geometry] = await Promise.all([dataPromise, geometryPromise]);
+  validateGeometry(geometry, data.regions.map((region) => region.code));
   return { data, geometry };
 }

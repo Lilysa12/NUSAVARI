@@ -235,11 +235,7 @@ export default function App() {
         {error ? (
           <>
             <h1>Data belum dapat dimuat</h1>
-            <p role="alert">
-              {import.meta.env.DEV
-                ? error
-                : "Periksa koneksi, lalu coba muat ulang data penelitian."}
-            </p>
+            <p role="alert">{error}</p>
             <Button variant="primary" onClick={retry}>
               Coba lagi
             </Button>

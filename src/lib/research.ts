@@ -4,7 +4,7 @@ import type {
   RegionRow,
   Filters,
 } from "../types/research";
-export const RUN_ID = "20261106_133059_388237";
+export const RUN_ID = "20261206_184353_230325";
 export const YEARS: Year[] = [2021, 2022, 2023, 2024, 2025];
 export const COLORS: Record<string, string> = {
   1: "#0072B2",
@@ -23,6 +23,29 @@ export const FEATURE_KEYS = [
   "gula",
   "sayur_buah",
 ] as const;
+export const FEATURE_NAMES = [
+  "Padi-padian",
+  "Umbi-umbian",
+  "Pangan hewani",
+  "Minyak dan lemak",
+  "Buah/biji berminyak",
+  "Kacang-kacangan",
+  "Gula",
+  "Sayur dan buah",
+] as const;
+const finiteInRange = (
+  value: unknown,
+  min: number,
+  max = Infinity,
+): value is number =>
+  typeof value === "number" &&
+  Number.isFinite(value) &&
+  value >= min &&
+  value <= max;
+const consumptionValues = (values: unknown): values is number[] =>
+  Array.isArray(values) &&
+  values.length === FEATURE_KEYS.length &&
+  Array.from(values).every((value) => finiteInRange(value, 0));
 const EXPECTED_N = [513, 513, 514, 514, 514];
 const EXPECTED_LABELS = [
   [1, 2, 3, 4],
@@ -59,10 +82,15 @@ export function validateResearch(input: unknown): ResearchDataset {
     !Array.isArray(d.profiles) ||
     d.profiles.length !== 17 ||
     !Array.isArray(d.metrics) ||
-    d.metrics.length !== 5 ||
-    d.meta.features?.length !== 8
+    d.metrics.length !== 5
   )
     fail("jumlah baris tidak sesuai hasil final");
+  if (
+    !Array.isArray(d.meta.features) ||
+    d.meta.features.length !== FEATURE_NAMES.length ||
+    FEATURE_NAMES.some((name, index) => d.meta.features[index] !== name)
+  )
+    fail("nama/urutan fitur pangan berbeda dari data training");
   const regions = new Map(d.regions.map((r) => [r.code, r]));
   if (
     regions.size !== 514 ||
@@ -80,20 +108,51 @@ export function validateResearch(input: unknown): ResearchDataset {
       !regions.has(r.code) ||
       !YEARS.includes(r.year) ||
       !Number.isInteger(r.cluster) ||
+      r.cluster < 1 ||
+      r.cluster > 4 ||
       !Number.isInteger(r.rawCluster) ||
+      r.rawCluster < 1 ||
+      r.rawCluster > 8 ||
       typeof r.isMedoid !== "boolean" ||
-      r.values?.length !== 8 ||
-      r.values.some((v) => !Number.isFinite(v) || v < 0) ||
-      r.pph === null ||
-      !Number.isFinite(r.pph) ||
-      r.pph < 0 ||
-      r.pph > 100 ||
-      !Number.isFinite(r.silhouette) ||
-      r.silhouette < -1 ||
-      r.silhouette > 1
+      !consumptionValues(r.values) ||
+      !finiteInRange(r.pph, 0, 100) ||
+      !finiteInRange(r.silhouette, -1, 1)
     )
       fail("nilai/duplikasi observasi");
     keys.add(key);
+  }
+  for (const p of d.profiles) {
+    if (
+      !YEARS.includes(p.year) ||
+      !Number.isInteger(p.cluster) ||
+      !Number.isSafeInteger(p.count) ||
+      p.count <= 0 ||
+      !consumptionValues(p.values) ||
+      !finiteInRange(p.pphMean, 0, 100)
+    )
+      fail("angka profil konsumsi/PPH");
+  }
+  for (const m of d.metrics) {
+    if (
+      !YEARS.includes(m.Tahun) ||
+      !Number.isSafeInteger(m.N) ||
+      m.N <= 0 ||
+      !Number.isSafeInteger(m.K_Final) ||
+      m.K_Final < 2 ||
+      m.K_Final > 8 ||
+      !finiteInRange(m.Silhouette, -1, 1) ||
+      !finiteInRange(m.ARI_Mean_50, -0.5, 1) ||
+      !finiteInRange(m.DBI, 0) ||
+      !finiteInRange(m.CHI, 0) ||
+      !finiteInRange(m.Best_Cost, 0) ||
+      !Number.isSafeInteger(m.Best_Seed) ||
+      m.Best_Seed < 0 ||
+      !Number.isSafeInteger(m.N_Seeds) ||
+      m.N_Seeds <= 0 ||
+      ("ARI_Median_50" in m && !finiteInRange(m.ARI_Median_50, -0.5, 1)) ||
+      ("ARI_Min_50" in m && !finiteInRange(m.ARI_Min_50, -0.5, 1))
+    )
+      fail("angka metrik tahunan");
   }
   for (const [i, year] of YEARS.entries()) {
     const observations = d.observations.filter((r) => r.year === year),
@@ -106,6 +165,7 @@ export function validateResearch(input: unknown): ResearchDataset {
       fail(`cakupan/label tahun ${year}`);
     const metric = d.metrics.find((m) => m.Tahun === year);
     if (
+      d.metrics.filter((m) => m.Tahun === year).length !== 1 ||
       !metric ||
       metric.N !== EXPECTED_N[i] ||
       metric.K_Final !== profiles.length

@@ -1,7 +1,8 @@
 -- Pemeriksaan setelah impor. Kesalahan akan menghasilkan exception.
 do $$
-declare expected record; actual_n integer; actual_k integer; run text := '20261106_133059_388237';
+declare expected record; actual_n integer; actual_k integer; run text := '20261206_184353_230325';
 begin
+  if not exists(select 1 from public.nusavari_runs r where r.run_id=run and r.meta->>'runId'=run) then raise exception 'Identitas atau metadata run final tidak sesuai'; end if;
   if (select count(*) from public.nusavari_regions)<>514 then raise exception 'Jumlah wilayah harus 514'; end if;
   if (select count(*) from public.nusavari_observations where run_id=run)<>2568 then raise exception 'Jumlah observasi harus 2568'; end if;
   if (select count(*) from public.nusavari_profiles where run_id=run)<>17 then raise exception 'Jumlah profil harus 17'; end if;
@@ -17,4 +18,4 @@ begin
   if exists(select 1 from public.nusavari_profiles p left join lateral(select count(*) n,count(*) filter(where o.is_medoid) medoids,min(o.code) filter(where o.is_medoid) medoid from public.nusavari_observations o where o.run_id=p.run_id and o.year=p.year and o.cluster=p.cluster) a on true where p.run_id=run and (a.n<>p.member_count or a.medoids<>1 or a.medoid<>p.medoid_code)) then raise exception 'Jumlah anggota atau medoid tidak sesuai'; end if;
 end $$;
 select year,n_obs,k,silhouette,ari_mean from public.nusavari_metrics
-where run_id='20261106_133059_388237' order by year;
+where run_id='20261206_184353_230325' order by year;

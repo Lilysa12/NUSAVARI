@@ -12,7 +12,7 @@ export function DataPage({ model, year, openRegion }: PageProps) {
     [cluster, setCluster] = useState(""),
     [page, setPage] = useState(1),
     [notice, setNotice] = useState(""),
-    [downloading, setDownloading] = useState(false);
+    [downloading, setDownloading] = useState<"xlsx" | "csv" | null>(null);
   const all = model.rows(year),
     profiles = model.profiles(year),
     hasMissing = all.some((r) => r.cluster === null);
@@ -44,32 +44,34 @@ export function DataPage({ model, year, openRegion }: PageProps) {
     setCluster("");
     setPage(1);
   };
-  const download = async () => {
+  const download = async (format: "xlsx" | "csv") => {
     if (!rows.length || downloading) return;
-    setDownloading(true);
+    setDownloading(format);
     setNotice("");
     try {
-      const { toXlsx } = await import("../lib/excel");
-      const bytes = await toXlsx(rows, model.data.meta.features);
-      const blob = new Blob([bytes], {
-        type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-      });
+      const blob = format === "xlsx"
+        ? new Blob([await (await import("../lib/excel")).toXlsx(rows, model.data.meta.features)], {
+            type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+          })
+        : new Blob([(await import("../lib/csv")).toCsv(rows, model.data.meta.features)], {
+            type: "text/csv;charset=utf-8",
+          });
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       try {
         link.href = url;
-        link.download = `NUSAVARI_data_wilayah_${year}.xlsx`;
+        link.download = `NUSAVARI_data_wilayah_${year}.${format}`;
         document.body.appendChild(link);
         link.click();
       } finally {
         link.remove();
         setTimeout(() => URL.revokeObjectURL(url), 1000);
       }
-      setNotice(`${fmt(rows.length)} baris data diunduh dalam Excel sesuai filter.`);
+      setNotice(`${fmt(rows.length)} baris data diunduh dalam ${format.toUpperCase()} sesuai filter.`);
     } catch {
-      setNotice("File Excel gagal dibuat. Silakan coba lagi.");
+      setNotice(`File ${format.toUpperCase()} gagal dibuat. Silakan coba lagi.`);
     } finally {
-      setDownloading(false);
+      setDownloading(null);
     }
   };
   return (
@@ -83,15 +85,25 @@ export function DataPage({ model, year, openRegion }: PageProps) {
               Cari kabupaten/kota dan lihat pola konsumsi pangannya.
             </p>
           </div>
-          <Button
-            variant="primary"
-            disabled={!rows.length || downloading}
-            aria-busy={downloading}
-            onClick={download}
-          >
-            <Icon name="download" />
-            {downloading ? "Menyiapkan…" : "Unduh XLSX"}
-          </Button>
+          <div className="download-actions">
+            <Button
+              variant="primary"
+              disabled={!rows.length || downloading !== null}
+              aria-busy={downloading === "xlsx"}
+              onClick={() => download("xlsx")}
+            >
+              <Icon name="download" />
+              {downloading === "xlsx" ? "Menyiapkan…" : "Unduh XLSX"}
+            </Button>
+            <Button
+              disabled={!rows.length || downloading !== null}
+              aria-busy={downloading === "csv"}
+              onClick={() => download("csv")}
+            >
+              <Icon name="download" />
+              {downloading === "csv" ? "Menyiapkan…" : "Unduh CSV"}
+            </Button>
+          </div>
         </div>
         <div className="table-filters">
           <label className="search-field">

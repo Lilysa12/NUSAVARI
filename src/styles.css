@@ -351,6 +351,11 @@ option {
   gap: 15px;
   padding: 23px 23px 0;
 }
+.download-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
 .section-kicker {
   font-size: 8px;
   color: #809ab3;

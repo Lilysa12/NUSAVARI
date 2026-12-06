@@ -17,7 +17,8 @@ export function DashboardPage({
     rows = model.rows(year);
   const [province, setProvince] = useState(""),
     [cluster, setCluster] = useState(""),
-    [profileId, setProfileId] = useState(1);
+    [profileId, setProfileId] = useState(1),
+    [mapReady, setMapReady] = useState(false);
   const hasMissing = rows.some((r) => r.cluster === null);
   const activeCluster =
     cluster === "none"
@@ -130,6 +131,7 @@ export function DashboardPage({
             province={province}
             cluster={activeCluster}
             onSelect={openRegion}
+            onReadyChange={setMapReady}
           />
           <div className="map-legend" aria-label="Legenda klaster">
             {profiles.map((p) => (
@@ -165,8 +167,7 @@ export function DashboardPage({
           </div>
           <div className="map-bottom">
             <span role="status">
-              {fmt(visible.length)} wilayah ditampilkan
-              {province && ` · ${province}`}
+              {mapReady ? <>{fmt(visible.length)} wilayah ditampilkan{province && ` · ${province}`}</> : "Peta belum tersedia"}
             </span>
             <span>Batas wilayah: BIG · Sep 2023</span>
           </div>

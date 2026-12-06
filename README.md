@@ -2,7 +2,7 @@
 
 Template website TA dengan tiga halaman publik: **Dashboard**, **Data Wilayah**, dan **Tentang Penelitian**. Identitas visual menggunakan logo NUSAVARI dan tema gelap hijau–cyan–biru.
 
-Data lokal dalam proyek ini merupakan hasil penelitian final, bukan data contoh. Run yang digunakan adalah `20261106_133059_388237`: 514 geometri wilayah, 2.568 observasi yang dianalisis, dan 17 profil klaster tahunan. Tidak ada proses training ulang di website.
+Data lokal dalam proyek ini merupakan hasil penelitian final, bukan data contoh. Run yang digunakan adalah `20261206_184353_230325`: 514 geometri wilayah, 2.568 observasi yang dianalisis, dan 17 profil klaster tahunan. Tidak ada proses training ulang di website.
 
 ## 1. Menjalankan pertama kali
 
@@ -26,7 +26,7 @@ Proyek langsung menggunakan data final dalam `public/data/research.json`. Koneks
 | Halaman            | Fitur                                                                                                                                                     |
 | ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Dashboard          | Pilihan tahun, ringkasan wilayah/klaster, peta kabupaten/kota, filter provinsi dan klaster, zoom/pan, tooltip, profil konsumsi, medoid, dan rata-rata PPH |
-| Data Wilayah       | Pencarian, filter, pagination, detail delapan kelompok pangan, riwayat keanggotaan, dan unduhan Excel (.xlsx) sesuai filter dengan tabel terformat          |
+| Data Wilayah       | Pencarian, filter, pagination, detail delapan kelompok pangan, riwayat keanggotaan, dan unduhan Excel (.xlsx) serta CSV sesuai filter dengan nilai kosong tetap terjaga          |
 | Tentang Penelitian | Tujuan, sumber data, metode, ringkasan metrik, dan keterbatasan interpretasi                                                                              |
 
 Detail wilayah memakai panel samping pada desktop dan panel bawah pada ponsel. Pengunjung dapat membaca data tanpa login. Komponen tombol mengikuti pola shadcn/ui; komponen dapat dikembangkan melalui alias `@/components/ui` dan konfigurasi `components.json`.
@@ -56,7 +56,9 @@ Pada macOS/Linux:
 cp .env.example .env
 ```
 
-4. Isi `.env` dengan **Project URL** dan **publishable key** dari dialog koneksi/API project Supabase:
+Berkas contoh memakai `VITE_DATA_SOURCE=local` agar dapat langsung berjalan dengan data lokal.
+
+4. Untuk mengaktifkan Supabase, ubah `VITE_DATA_SOURCE` menjadi `supabase`, lalu isi `.env` dengan **Project URL** dan **publishable key** dari dialog koneksi/API project Supabase:
 
 ```dotenv
 VITE_DATA_SOURCE=supabase
@@ -81,7 +83,7 @@ Untuk kembali menggunakan ekspor lokal, ganti menjadi `VITE_DATA_SOURCE=local` d
 | `nusavari_observations` | Tahun, wilayah, klaster, PPH, indikator medoid, dan delapan nilai konsumsi |
 | `nusavari_metrics`      | Evaluasi klaster per tahun                                                 |
 
-Konektor mengambil data dengan pagination agar 2.568 observasi tidak terpotong oleh batas respons Data API. Seluruh payload divalidasi sebelum digunakan. Geometri peta tetap berupa aset statis `public/data/regions.svg`, yang berasal dari GeoJSON hasil final. Tidak diperlukan API peta berbayar.
+Konektor mengambil data dengan pagination agar 2.568 observasi tidak terpotong oleh batas respons Data API. Seluruh payload divalidasi sebelum digunakan, termasuk nama dan urutan delapan fitur training, angka konsumsi/profil, rata-rata PPH, dan rentang metrik. SVG serta cakupan kode wilayah diperiksa sebelum peta ditampilkan; kegagalan memuat menyediakan pesan galat dan tombol **Coba lagi**. Geometri peta tetap berupa aset statis `public/data/regions.svg`, yang berasal dari GeoJSON hasil final. Tidak diperlukan API peta berbayar.
 
 `01_schema.sql` mengaktifkan Row Level Security dan memberi peran `anon`/`authenticated` akses SELECT saja pada tabel NUSAVARI. Impor dan perubahan data dilakukan pemilik project melalui SQL Editor. Menjalankan ulang schema dan seed menjaga jumlah baris tetap sama.
 
@@ -97,6 +99,9 @@ Konektor mengambil data dengan pagination agar 2.568 observasi tidak terpotong o
 | `src/lib/repository.ts`           | Pemilihan sumber data lokal/Supabase                           |
 | `src/lib/research.ts`             | Validasi data, filter, dan format angka                        |
 | `src/lib/excel.ts`                | Ekspor XLSX dengan tabel, filter, header tetap, dan format angka |
+| `src/lib/csv.ts`                  | Ekspor CSV dengan header dan nilai yang sama seperti XLSX       |
+| `src/lib/exportRows.ts`           | Kolom dan nilai bersama untuk kedua format ekspor               |
+| `src/lib/geometry.ts`             | Validasi SVG dan cakupan kode wilayah sebelum tampilan          |
 | `src/lib/pagination.ts`           | Pembacaan seluruh halaman Data API                             |
 | `src/types/research.ts`           | Definisi tipe data TypeScript                                  |
 | `src/styles.css`                  | Warna, tampilan, dan aturan responsif; Tailwind CSS juga aktif |
@@ -114,7 +119,7 @@ npm run build
 npm run preview
 ```
 
-- `npm test`: validasi label tahunan, pengecualian, pencarian, ekspor XLSX, dan pagination.
+- `npm test`: validasi label tahunan, urutan fitur, nilai profil/metrik, geometri peta, pengecualian, pencarian, ekspor XLSX/CSV, dan pagination.
 - `npm run test:db`: menjalankan schema, seed, dan verifikasi dalam PostgreSQL lokal berbasis PGlite; juga memeriksa impor ulang dan larangan tulis untuk pengunjung publik. Pengujian ini tidak menghubungi project Supabase Anda.
 - `npm run build`: memeriksa TypeScript dan menghasilkan folder `dist` untuk hosting.
 - `npm run preview`: mencoba hasil build secara lokal.
@@ -126,6 +131,12 @@ Routing menggunakan hash (`/#/data`) sehingga hasil build dapat digunakan pada h
 Jumlah wilayah yang dianalisis 2021–2025: **513, 513, 514, 514, 514**. Jumlah klaster: **4, 4, 2, 3, 4**. Label aligned 2023 adalah **1 dan 3**; label 2024 adalah **1, 3, dan 4**.
 
 Lahat 2021 dan Pegunungan Bintang 2022 tidak mempunyai observasi hasil analisis. Website tetap menampilkan wilayah tersebut dengan label “Tidak dianalisis”; angka yang tidak tersedia menjadi “—”, bukan nol. Nomor klaster bukan peringkat kualitas gizi. PPH merupakan indikator pendukung. Perbandingan antartahun bersifat eksploratif. Batas wilayah BIG September 2023 digunakan untuk seluruh tahun.
+
+Validasi angka mewajibkan nilai numerik finite: konsumsi, DBI, CHI, dan cost ≥ 0; PPH 0–100; Silhouette −1–1; serta ARI −0,5–1 sesuai [dokumentasi scikit-learn](https://scikit-learn.org/stable/modules/generated/sklearn.metrics.adjusted_rand_score.html). Nilai hilang dan teks angka ditolak.
+
+Identitas run `20261206_184353_230325` digunakan pada konstanta aplikasi, metadata JSON, seed Supabase, dan SQL verifikasi. Pembaruan identitas ini mempertahankan seluruh nilai hasil analisis.
+
+Unduhan XLSX dan CSV mencakup seluruh hasil filter tahun, provinsi, klaster, dan pencarian, termasuk baris di luar halaman tabel yang sedang dibuka. Nilai yang tidak tersedia tetap berupa sel kosong pada kedua format.
 
 Seed SQL dapat dihasilkan ulang dari ekspor lokal melalui `npm run seed:generate`. Jalankan ini hanya jika memang mengganti ekspor penelitian yang sudah diverifikasi. Template tidak membuat atau mengubah model clustering.
 
